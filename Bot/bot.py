@@ -50,10 +50,20 @@ TELEGRAM_MESSAGE_LIMIT = 4096
 # Telegram clears the "typing" status after about 5 seconds.
 TYPING_INTERVAL_SECONDS = 4
 
+# The only built-in tools Claude gets. Every tool added here is something a Telegram message
+# can make this computer do, so add one only for a specific job.
+ALLOWED_TOOLS = "Skill,WebSearch"
+
 # Telegram shows the reply as plain text, so Markdown would appear as raw symbols.
+# The tool list is spelled out because without it Claude assumes a normal Claude Code
+# session and writes out calls to tools it does not have.
 SYSTEM_PROMPT = (
     "Your reply is shown in a Telegram chat as plain text. "
-    "Do not use Markdown formatting. Keep replies short unless asked for detail."
+    "Do not use Markdown formatting. Keep replies short unless asked for detail. "
+    "You are not in a coding session. Your only tools are Skill and WebSearch. "
+    "You cannot run commands, read or write files, or open a specific web page. "
+    "When a request needs something you cannot do, say so plainly. "
+    "Never write a tool call out as text."
 )
 
 
@@ -107,8 +117,11 @@ async def run_claude(text: str, session_id: str | None, config: dict) -> tuple[s
         config["claude_path"],
         "-p",
         "--output-format", "json",
-        # Chat only: no built-in tools and no MCP servers from the user's own config.
-        "--tools", "",
+        # --tools limits what exists; --allowedTools pre-approves it, since nobody can
+        # answer a permission prompt in headless mode.
+        "--tools", ALLOWED_TOOLS,
+        "--allowedTools", ALLOWED_TOOLS,
+        # No MCP servers from the user's own config.
         "--strict-mcp-config",
         "--append-system-prompt", SYSTEM_PROMPT,
     ]

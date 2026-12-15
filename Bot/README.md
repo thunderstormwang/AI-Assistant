@@ -1,6 +1,11 @@
-# Telegram Echo Bot
+# Telegram Claude Bot
 
-傳文字給 bot，它會回覆 `Hello World {你說的內容}`。目前不呼叫 AI，只在本機執行。
+傳文字給 bot，它會把訊息交給本機的 Claude CLI，再把 Claude 的回覆傳回 Telegram。同一個對話視窗有記憶，傳 `/new` 可以開始新對話。
+
+## 0. 前置需求
+
+- 已安裝 [uv](https://docs.astral.sh/uv/)。
+- 已安裝 Claude Code 並登入，在終端機執行 `claude` 可以正常對話。bot 沿用這份登入，不需要另外設定 API key。
 
 ## 1. 申請 bot token
 
@@ -36,20 +41,9 @@ uv run Bot/bot.py
 
 第一次執行時 uv 會自動安裝相依套件。看到 `Bot started` 就表示已經在收訊息。按 `Ctrl+C` 停止。
 
-## 4. 測試
+## 4. 設定 chat ID 白名單
 
-在 Telegram 搜尋剛才設定的 bot username，按 **Start**，然後傳任何文字。
-
-| 你傳的 | bot 回的 |
-|---|---|
-| `你好` | `Hello World 你好` |
-| `/start` | `Hello World /start` |
-
-第一次測試時白名單還是空的，bot 不會回覆，這是預期行為。請接著做下一步。
-
-## 5. 設定 chat ID 白名單
-
-bot 是公開的，任何人搜尋到 username 都能傳訊息給它，所以程式只回應白名單內的對話，其餘一律忽略且不回覆。
+bot 是公開的，任何人搜尋到 username 都能傳訊息給它，所以程式只回應白名單內的對話，其餘一律忽略且不回覆。第一次啟動時白名單是空的，bot 不會回覆任何人，這是預期行為。
 
 1. 啟動 bot 後傳一則訊息給它，終端機會印出：
 
@@ -69,8 +63,58 @@ bot 是公開的，任何人搜尋到 username 都能傳訊息給它，所以程
 
 白名單留空時會擋下所有人，而不是放行所有人。
 
+## 5. 測試
+
+| 你傳的 | bot 的反應 |
+|---|---|
+| `我叫小明` | Claude 的回覆 |
+| `我叫什麼？` | 回答小明，因為同一個對話有記憶 |
+| `/new` | `已開始新對話。` |
+| `我叫什麼？` | 不知道，因為記憶已清除 |
+
+等待 Claude 回覆時，Telegram 會顯示 bot「輸入中」。一則回覆通常要幾秒到幾十秒。
+
+## 運作方式
+
+每收到一則訊息，bot 會啟動一次 `claude -p`，訊息內容從 stdin 傳入，回覆以 JSON 取回。
+
+### 對話記憶
+
+`claude -p` 每次都是新的行程，本身不記得上一則訊息。Claude CLI 會把對話存在磁碟上並給它一個 `session_id`，下次帶 `--resume <session_id>` 才會接續。
+
+bot 用 `Bot/sessions.json` 記錄每個對話視窗（`chat_id`）對應的 `session_id`：
+
+```json
+{ "123456789": "a1b2c3d4-..." }
+```
+
+`/new` 會刪掉該視窗的那一筆，下一則訊息就開始新對話。舊對話的紀錄檔仍留在 `~/.claude/projects/` 底下，只是 bot 不再接續它。
+
+### 安全限制
+
+Telegram 訊息會直接變成在這台電腦上執行的 prompt，所以目前只開放純聊天：
+
+- `--tools ""`：關閉所有內建工具，Claude 不能讀寫檔案或執行指令。
+- `--strict-mcp-config`：不載入你個人設定中的任何 MCP server。
+- Claude 在獨立的 `Bot/workspace/` 資料夾中執行，不會讀到這個 repo 的內容。
+
+你個人的全域 `~/.claude/CLAUDE.md` 仍會被載入，所以回覆會遵守其中的指示（例如使用的語言）。
+
+## 選用設定
+
+以下都寫在 `Bot/.env`，留空則使用預設值。
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `CLAUDE_MODEL` | Claude CLI 的預設模型 | 回覆使用的模型，例如 `sonnet`、`opus` |
+| `CLAUDE_TIMEOUT_SECONDS` | `300` | 單則回覆最久等待秒數，逾時會回報失敗 |
+| `CLAUDE_WORKDIR` | `Bot/workspace` | Claude 執行的資料夾。對話是依資料夾儲存的，改掉後原有對話無法接續 |
+
 ## 注意事項
 
 - 程式停止時 bot 不會回覆。停止期間收到的訊息，Telegram 會保留約 24 小時，下次啟動時補送。
 - 終端機出現不認識的 `blocked chat_id`，代表有其他人傳訊息給 bot，已被擋下。
-- 群組的 chat ID 是另一個負數，加入白名單後群內所有人都能使用 bot。
+- 群組的 chat ID 是另一個負數，加入白名單後群內所有人都能使用 bot，並共用同一段對話記憶。
+- 除了 `/new` 以外的指令（例如 `/start`）會被忽略。
+- 回覆以純文字顯示，超過 4096 字會自動拆成多則。
+- 每則訊息都會消耗你 Claude 帳號的用量。

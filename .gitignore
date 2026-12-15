@@ -1,1 +1,3 @@
 Bot/.env
+Bot/sessions.json
+Bot/workspace/

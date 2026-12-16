@@ -10,7 +10,7 @@
 Each chat keeps its own Claude session, so the conversation has memory.
 Send /new to start a fresh conversation.
 
-Run with:  uv run Bot/bot.py
+Run with:  uv run my_first_bot/bot.py
 """
 
 import asyncio
@@ -265,14 +265,14 @@ def main() -> None:
 
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
-        sys.exit("TELEGRAM_BOT_TOKEN is not set. Copy Bot/.env.example to Bot/.env and fill it in.")
+        sys.exit("TELEGRAM_BOT_TOKEN is not set. Copy my_first_bot/.env.example to my_first_bot/.env and fill it in.")
 
     allowed_chat_ids = parse_chat_ids(os.environ.get("ALLOWED_CHAT_IDS", ""))
     if not allowed_chat_ids:
         # Fail closed: an empty allowlist blocks everyone rather than allowing everyone.
         logger.warning(
             "ALLOWED_CHAT_IDS is empty, so every message is blocked. Send the bot a "
-            "message, copy the chat_id from the 'blocked' log line into Bot/.env, and restart."
+            "message, copy the chat_id from the 'blocked' log line into my_first_bot/.env, and restart."
         )
 
     claude_path = shutil.which("claude")

@@ -22,21 +22,21 @@ token 等同這個 bot 的密碼，不要貼到任何公開的地方。外洩時
 複製範本並填入 token：
 
 ```powershell
-Copy-Item Bot/.env.example Bot/.env
+Copy-Item my_first_bot/.env.example my_first_bot/.env
 ```
 
-編輯 `Bot/.env`：
+編輯 `my_first_bot/.env`：
 
 ```
 TELEGRAM_BOT_TOKEN=1234567890:AAH...
 ```
 
-`Bot/.env` 已列入 `.gitignore`，不會被 commit。
+`my_first_bot/.env` 已列入 `.gitignore`，不會被 commit。
 
 ## 3. 啟動
 
 ```powershell
-uv run Bot/bot.py
+uv run my_first_bot/bot.py
 ```
 
 第一次執行時 uv 會自動安裝相依套件。看到 `Bot started` 就表示已經在收訊息。按 `Ctrl+C` 停止。
@@ -51,7 +51,7 @@ bot 是公開的，任何人搜尋到 username 都能傳訊息給它，所以程
    WARNING bot: blocked chat_id=123456789
    ```
 
-2. 把這個數字填進 `Bot/.env`：
+2. 把這個數字填進 `my_first_bot/.env`：
 
    ```
    ALLOWED_CHAT_IDS=123456789
@@ -84,7 +84,7 @@ bot 是公開的，任何人搜尋到 username 都能傳訊息給它，所以程
 
 `claude -p` 每次都是新的行程，本身不記得上一則訊息。Claude CLI 會把對話存在磁碟上並給它一個 `session_id`，下次帶 `--resume <session_id>` 才會接續。
 
-bot 用 `Bot/sessions.json` 記錄每個對話視窗（`chat_id`）對應的 `session_id`：
+bot 用 `my_first_bot/sessions.json` 記錄每個對話視窗（`chat_id`）對應的 `session_id`：
 
 ```json
 { "123456789": "a1b2c3d4-..." }
@@ -105,7 +105,7 @@ Telegram 訊息會直接變成在這台電腦上執行的 prompt，所以 Claude
 
 - 不能執行指令、不能讀寫檔案、不能開啟指定網址，被要求時會直接說做不到。
 - `--strict-mcp-config`：不載入你個人設定中的任何 MCP server。
-- Claude 在獨立的 `Bot/workspace/` 資料夾中執行，不會讀到這個 repo 的內容。
+- Claude 在獨立的 `my_first_bot/workspace/` 資料夾中執行，不會讀到這個 repo 的內容。
 
 skill 只是一份指示文件。需要執行指令或改檔案的 skill（例如 `git-commit`）可以被載入並說明作法，但無法實際執行。
 
@@ -115,13 +115,13 @@ skill 只是一份指示文件。需要執行指令或改檔案的 skill（例�
 
 ## 選用設定
 
-以下都寫在 `Bot/.env`，留空則使用預設值。
+以下都寫在 `my_first_bot/.env`，留空則使用預設值。
 
 | 變數 | 預設 | 說明 |
 |---|---|---|
 | `CLAUDE_MODEL` | Claude CLI 的預設模型 | 回覆使用的模型，例如 `sonnet`、`opus` |
 | `CLAUDE_TIMEOUT_SECONDS` | `300` | 單則回覆最久等待秒數，逾時會回報失敗 |
-| `CLAUDE_WORKDIR` | `Bot/workspace` | Claude 執行的資料夾。對話是依資料夾儲存的，改掉後原有對話無法接續 |
+| `CLAUDE_WORKDIR` | `my_first_bot/workspace` | Claude 執行的資料夾。對話是依資料夾儲存的，改掉後原有對話無法接續 |
 
 ## 注意事項
 
